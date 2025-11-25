@@ -293,7 +293,7 @@ namespace LiteDB.Studio
                 col.ContextMenuStrip = ctxMenu;
             }
         }
-
+        public string LastExecCollection = string.Empty;
         private void CreateThread(TaskData task)
         {
             while (true)
@@ -330,6 +330,7 @@ namespace LiteDB.Studio
                         using (var reader = _db.Execute(sql, task.Parameters))
                         {
                             task.ReadResult(reader);
+                            LastExecCollection = reader.Collection;
                         }
                     }
 
@@ -592,13 +593,22 @@ namespace LiteDB.Studio
             }
         }
 
-        private void BtnRun_Click(object sender, EventArgs e)
+        private async void BtnRun_Click(object sender, EventArgs e)
         {
             var sql = txtSql.ActiveTextAreaControl.SelectionManager.SelectedText.Length > 0 ?
                 txtSql.ActiveTextAreaControl.SelectionManager.SelectedText :
                 txtSql.Text;
-
+            btnRun.Enabled = false;
+            LastExecCollection= string.Empty;
             this.ExecuteSql(sql);
+            await Task.Factory.StartNew(() =>
+            {
+                while (LastExecCollection == string.Empty) { 
+                    Thread.Sleep(100);
+                }
+            });
+            btnRun.Enabled = true;
+            tabSql.SelectedTab.Text = LastExecCollection+ TAB_SPACES;
         }
 
         private void BtnBegin_Click(object sender, EventArgs e)
@@ -876,6 +886,7 @@ namespace LiteDB.Studio
             }
             else
             {
+                var size= e.Graphics.MeasureString(tab.Text, font);
                 e.Graphics.DrawString("×", font, Brushes.SlateGray, e.Bounds.Right - 19, e.Bounds.Top - 1);
                 e.Graphics.DrawString(tab.Text, e.Font, Brushes.Black, e.Bounds.Left + 12, e.Bounds.Top + 2);
             }
